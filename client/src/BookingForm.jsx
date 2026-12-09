@@ -5,9 +5,19 @@ function toLocalInput(d) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
+function hhmm(d) {
+  const p = (n) => String(n).padStart(2, '0')
+  return `${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+// 1 = luni ... 7 = duminică
+function weekdayOf(d) {
+  return d.getDay() === 0 ? 7 : d.getDay()
+}
+
 const overlaps = (aS, aE, bS, bE) => aS < bE && bS < aE
 
-export default function BookingForm({ slot, data, bookings, onSave, onClose }) {
+export default function BookingForm({ slot, data, bookings, availability, onSave, onClose }) {
   const instructors = data.instructors.filter((i) => i.active)
   const vehicles = data.vehicles.filter((v) => v.active)
   const students = data.students
@@ -18,6 +28,13 @@ export default function BookingForm({ slot, data, bookings, onSave, onClose }) {
   const [vehicleId, setVehicleId] = useState(vehicles[0]?.id ?? '')
   const [studentId, setStudentId] = useState(students[0]?.id ?? '')
   const [error, setError] = useState('')
+
+  const startDate = new Date(start)
+  const dayHours = isNaN(startDate)
+    ? []
+    : availability
+        .filter((a) => a.instructorId === instructorId && a.weekday === weekdayOf(startDate))
+        .sort((a, b) => a.from.localeCompare(b.from))
 
   function submit(e) {
     e.preventDefault()
@@ -31,6 +48,16 @@ export default function BookingForm({ slot, data, bookings, onSave, onClose }) {
       setError('Nu poți rezerva în trecut')
       return
     }
+
+    const sameDay = s.toDateString() === end.toDateString()
+    const works =
+      sameDay &&
+      dayHours.some((a) => a.from <= hhmm(s) && hhmm(end) <= a.to)
+    if (!works) {
+      setError('Instructorul nu lucrează în acest interval')
+      return
+    }
+
     const clash = bookings.find(
       (b) =>
         overlaps(s, end, new Date(b.start), new Date(b.end)) &&
@@ -107,6 +134,12 @@ export default function BookingForm({ slot, data, bookings, onSave, onClose }) {
             ))}
           </select>
         </label>
+
+        <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>
+          {dayHours.length === 0
+            ? 'Instructorul nu lucrează în această zi.'
+            : `Program în această zi: ${dayHours.map((a) => `${a.from}–${a.to}`).join(', ')}`}
+        </p>
 
         <label>
           Autoturism

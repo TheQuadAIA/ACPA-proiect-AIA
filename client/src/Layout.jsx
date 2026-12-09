@@ -162,6 +162,7 @@ export default function Layout({ user, page, onNavigate, onLogout }) {
           slot={slot}
           data={data}
           bookings={bookings}
+          availability={availability}
           onSave={(b) => {
             setBookings((list) => [...list, b])
             setSlot(null)
