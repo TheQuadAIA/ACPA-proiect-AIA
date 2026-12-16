@@ -45,6 +45,7 @@ const SECTIONS = {
   },
 }
 
+const CANCEL_LIMIT_HOURS = 24
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6']
 
 export default function Layout({ user, page, onNavigate, onLogout }) {
@@ -73,8 +74,25 @@ export default function Layout({ user, page, onNavigate, onLogout }) {
   })
 
   function cancelBooking(id) {
-    if (window.confirm('Anulezi această rezervare?')) {
-      setBookings((list) => list.filter((b) => b.id !== id))
+    const b = bookings.find((x) => x.id === id)
+    if (!b) return
+
+    const hoursLeft = (new Date(b.start) - new Date()) / 3600000
+    const tooLate = hoursLeft < CANCEL_LIMIT_HOURS
+
+    if (tooLate && user.role !== 'admin') {
+      window.alert(
+        `Rezervarea nu mai poate fi anulată: termenul de anulare este de ${CANCEL_LIMIT_HOURS} de ore înainte.`
+      )
+      return
+    }
+
+    const message = tooLate
+      ? 'Termenul de anulare a trecut. Anulezi oricum (doar admin)?'
+      : 'Anulezi această rezervare?'
+
+    if (window.confirm(message)) {
+      setBookings((list) => list.filter((x) => x.id !== id))
     }
   }
 
