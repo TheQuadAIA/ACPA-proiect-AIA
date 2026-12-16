@@ -3,6 +3,7 @@ import Calendar from './Calendar'
 import AdminList from './AdminList'
 import BookingForm from './BookingForm'
 import Availability from './Availability'
+import HoursDone from './HoursDone'
 import {
   demoVehicles,
   demoInstructors,
@@ -12,7 +13,7 @@ import {
 } from './demoData'
 
 const MENU = {
-  admin: ['Calendar', 'Disponibilitate', 'Rezervări', 'Cursanți', 'Instructori', 'Autoturisme'],
+  admin: ['Calendar', 'Disponibilitate', 'Ore efectuate', 'Rezervări', 'Cursanți', 'Instructori', 'Autoturisme'],
   instructor: ['Calendar', 'Disponibilitate', 'Ore efectuate'],
   student: ['Calendar', 'Rezervări', 'Ore efectuate'],
 }
@@ -116,6 +117,8 @@ export default function Layout({ user, page, onNavigate, onLogout }) {
         setAvailability={setAvailability}
       />
     )
+  } else if (page === 'Ore efectuate') {
+    content = <HoursDone students={data.students} />
   } else if (section) {
     content = (
       <AdminList
