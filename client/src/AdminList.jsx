@@ -102,7 +102,7 @@ export default function AdminList({ title, items, setItems, columns, notify }) {
             {visible.map((item, idx) => (
               <tr key={item.id} className="row-in" style={{ '--i': Math.min(idx, 12) }}>
                 {columns.map((c) => (
-                  <td key={c.key}>
+                  <td key={c.key} data-label={c.label}>
                     {c.type === 'bool' ? (
                       <button
                         className={`badge-btn ${item[c.key] ? 'on' : 'off'}`}
@@ -115,7 +115,7 @@ export default function AdminList({ title, items, setItems, columns, notify }) {
                     )}
                   </td>
                 ))}
-                <td style={{ textAlign: 'right' }}>
+                <td data-label="Acțiuni" style={{ textAlign: 'right' }}>
                   <button className="icon-btn" onClick={() => remove(item.id)} title="Șterge">
                     <Trash2 size={16} />
                   </button>

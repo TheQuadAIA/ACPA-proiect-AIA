@@ -10,6 +10,7 @@ export default function App() {
   const [token, setToken] = useState(null)
   const [user, setUser] = useState(null)
   const [page, setPage] = useState('Calendar')
+  const [previewPage, setPreviewPage] = useState('Calendar')
 
   useEffect(() => {
     if (!token) return
@@ -29,6 +30,21 @@ export default function App() {
     setToken(null)
     setUser(null)
     setPage('Calendar')
+  }
+
+  const preview = import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview')
+
+  if (preview) {
+    return (
+      <Layout
+        user={{ full_name: 'Alexandru Popescu', role: 'admin' }}
+        page={previewPage}
+        onNavigate={setPreviewPage}
+        onLogout={() => {}}
+        mode={mode}
+        setMode={setMode}
+      />
+    )
   }
 
   if (!token) return <Login onLogin={setToken} mode={mode} setMode={setMode} />

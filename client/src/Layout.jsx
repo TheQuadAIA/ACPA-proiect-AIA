@@ -216,20 +216,25 @@ export default function Layout({ user, page, onNavigate, onLogout, mode, setMode
           <span>Haiduc-Auto</span>
         </div>
 
-        {items.map((item, i) => {
-          const Icon = ICONS[item] || CalendarDays
-          return (
-            <button
-              key={item}
-              className={`nav-item ${page === item ? 'active' : ''}`}
-              style={{ '--i': i }}
-              onClick={() => onNavigate(item)}
-            >
-              <Icon size={18} />
-              {item}
-            </button>
-          )
-        })}
+        <nav className="nav-list" aria-label="Navigare principală">
+          {items.map((item, i) => {
+            const Icon = ICONS[item] || CalendarDays
+            return (
+              <button
+                key={item}
+                className={`nav-item ${page === item ? 'active' : ''}`}
+                aria-current={page === item ? 'page' : undefined}
+                aria-label={item}
+                title={item}
+                style={{ '--i': i }}
+                onClick={() => onNavigate(item)}
+              >
+                <Icon size={18} />
+                {item}
+              </button>
+            )
+          })}
+        </nav>
 
         <ThemeToggle mode={mode} setMode={setMode} />
 

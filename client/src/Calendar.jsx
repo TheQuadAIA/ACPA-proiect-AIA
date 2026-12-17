@@ -19,11 +19,12 @@ export default function Calendar({ events, onSlotClick, onEventClick }) {
     <div className="calendar-wrap">
       <FullCalendar
         plugins={[themePlugin, dayGridPlugin, timeGridPlugin, interactionPlugin]}
-        initialView="timeGridWeek"
+        initialView={window.matchMedia('(max-width: 600px)').matches ? 'timeGridDay' : 'timeGridWeek'}
         firstDay={1}
         height="auto"
         slotMinTime="07:00:00"
         slotMaxTime="21:00:00"
+        slotDuration="00:30:00"
         allDaySlot={false}
         nowIndicator
         toolbarTitleClass="cal-title"

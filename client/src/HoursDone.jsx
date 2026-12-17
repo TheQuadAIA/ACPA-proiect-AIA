@@ -82,18 +82,18 @@ export default function HoursDone({ students }) {
           <tbody>
             {rows.map((r, idx) => (
               <tr key={r.id} className="row-in" style={{ '--i': Math.min(idx, 12) }}>
-                <td>
+                <td data-label="Cursant">
                   <div className="person">
                     <div className="avatar small">{initials(r.full_name)}</div>
                     {r.full_name}
                   </div>
                 </td>
-                <td>
+                <td data-label="Categorie">
                   <span className="cat-badge">{r.category}</span>
                 </td>
-                <td>{r.done}</td>
-                <td>{r.required}</td>
-                <td>
+                <td data-label="Ore efectuate">{r.done}</td>
+                <td data-label="Ore necesare">{r.required}</td>
+                <td data-label="Progres">
                   <div className="bar-cell">
                     <div className="bar">
                       <div
