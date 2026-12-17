@@ -1,8 +1,7 @@
 import { useState } from 'react'
+import { Plus, Search, Trash2 } from 'lucide-react'
 
-const border = '1px solid rgba(128,128,128,0.4)'
-
-export default function AdminList({ title, items, setItems, columns }) {
+export default function AdminList({ title, items, setItems, columns, notify }) {
   const emptyForm = Object.fromEntries(
     columns.map((c) => [c.key, c.type === 'bool' ? true : c.type === 'select' ? c.options[0] : ''])
   )
@@ -17,6 +16,7 @@ export default function AdminList({ title, items, setItems, columns }) {
     })
     setItems([...items, item])
     setForm(emptyForm)
+    if (notify) notify('Element adăugat')
   }
 
   function toggle(id, key) {
@@ -26,6 +26,7 @@ export default function AdminList({ title, items, setItems, columns }) {
   function remove(id) {
     if (window.confirm('Sigur vrei să ștergi?')) {
       setItems(items.filter((i) => i.id !== id))
+      if (notify) notify('Element șters', 'info')
     }
   }
 
@@ -35,23 +36,27 @@ export default function AdminList({ title, items, setItems, columns }) {
 
   return (
     <div>
-      <form onSubmit={add} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+      <form className="add-form" onSubmit={add}>
         {columns.map((c) => {
           if (c.type === 'bool') {
             return (
-              <label key={c.key} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <label key={c.key} className="check-label">
                 <input
                   type="checkbox"
                   checked={form[c.key]}
                   onChange={(e) => setForm({ ...form, [c.key]: e.target.checked })}
                 />
-                {c.label}
+                Activ
               </label>
             )
           }
           if (c.type === 'select') {
             return (
-              <select key={c.key} value={form[c.key]} onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}>
+              <select
+                key={c.key}
+                value={form[c.key]}
+                onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
+              >
                 {c.options.map((o) => (
                   <option key={o}>{o}</option>
                 ))}
@@ -69,35 +74,40 @@ export default function AdminList({ title, items, setItems, columns }) {
             />
           )
         })}
-        <button type="submit">Adaugă</button>
+        <button type="submit" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Plus size={16} /> Adaugă
+        </button>
       </form>
 
-      <input
-        placeholder={`Caută în ${title.toLowerCase()}...`}
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        style={{ marginBottom: 12, width: 260 }}
-      />
+      <div className="search">
+        <Search size={16} />
+        <input
+          placeholder={`Caută în ${title.toLowerCase()}...`}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
 
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+      <div className="table-wrap">
+        <table>
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c.key} style={{ textAlign: 'left', padding: 8, borderBottom: border }}>
-                  {c.label}
-                </th>
+                <th key={c.key}>{c.label}</th>
               ))}
-              <th style={{ borderBottom: border }} />
+              <th />
             </tr>
           </thead>
           <tbody>
-            {visible.map((item) => (
-              <tr key={item.id}>
+            {visible.map((item, idx) => (
+              <tr key={item.id} className="row-in" style={{ '--i': Math.min(idx, 12) }}>
                 {columns.map((c) => (
-                  <td key={c.key} style={{ padding: 8, borderBottom: border }}>
+                  <td key={c.key}>
                     {c.type === 'bool' ? (
-                      <button onClick={() => toggle(item.id, c.key)}>
+                      <button
+                        className={`badge-btn ${item[c.key] ? 'on' : 'off'}`}
+                        onClick={() => toggle(item.id, c.key)}
+                      >
                         {item[c.key] ? 'Activ' : 'Inactiv'}
                       </button>
                     ) : (
@@ -105,14 +115,16 @@ export default function AdminList({ title, items, setItems, columns }) {
                     )}
                   </td>
                 ))}
-                <td style={{ padding: 8, borderBottom: border }}>
-                  <button onClick={() => remove(item.id)}>Șterge</button>
+                <td style={{ textAlign: 'right' }}>
+                  <button className="icon-btn" onClick={() => remove(item.id)} title="Șterge">
+                    <Trash2 size={16} />
+                  </button>
                 </td>
               </tr>
             ))}
             {visible.length === 0 && (
               <tr>
-                <td colSpan={columns.length + 1} style={{ padding: 12, opacity: 0.7 }}>
+                <td colSpan={columns.length + 1} className="empty-row">
                   Nimic de afișat.
                 </td>
               </tr>

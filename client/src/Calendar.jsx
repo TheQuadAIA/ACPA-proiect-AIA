@@ -16,34 +16,37 @@ function toDate(raw) {
 
 export default function Calendar({ events, onSlotClick, onEventClick }) {
   return (
-    <FullCalendar
-      plugins={[themePlugin, dayGridPlugin, timeGridPlugin, interactionPlugin]}
-      initialView="timeGridWeek"
-      firstDay={1}
-      height="auto"
-      slotMinTime="07:00:00"
-      slotMaxTime="21:00:00"
-      allDaySlot={false}
-      nowIndicator
-      headerToolbar={{
-        start: 'title',
-        end: 'today prev,next timeGridDay,timeGridWeek,dayGridMonth',
-      }}
-      buttons={{
-        today: { text: 'Azi' },
-        timeGridDay: { text: 'Zi' },
-        timeGridWeek: { text: 'Săptămână' },
-        dayGridMonth: { text: 'Lună' },
-      }}
-      events={events}
-      dateClick={(info) => {
-        console.log('Slot ales:', info)
-        const d = toDate(info.date ?? info.dateStr)
-        if (d) onSlotClick(d)
-      }}
-      eventClick={(info) => {
-        if (info.event && info.event.id) onEventClick(info.event.id)
-      }}
-    />
+    <div className="calendar-wrap">
+      <FullCalendar
+        plugins={[themePlugin, dayGridPlugin, timeGridPlugin, interactionPlugin]}
+        initialView="timeGridWeek"
+        firstDay={1}
+        height="auto"
+        slotMinTime="07:00:00"
+        slotMaxTime="21:00:00"
+        allDaySlot={false}
+        nowIndicator
+        toolbarTitleClass="cal-title"
+        eventClass="cal-event"
+        headerToolbar={{
+          start: 'title',
+          end: 'today prev,next timeGridDay,timeGridWeek,dayGridMonth',
+        }}
+        buttons={{
+          today: { text: 'Azi' },
+          timeGridDay: { text: 'Zi' },
+          timeGridWeek: { text: 'Săptămână' },
+          dayGridMonth: { text: 'Lună' },
+        }}
+        events={events}
+        dateClick={(info) => {
+          const d = toDate(info.date ?? info.dateStr)
+          if (d) onSlotClick(d)
+        }}
+        eventClick={(info) => {
+          if (info.event && info.event.id) onEventClick(info.event.id)
+        }}
+      />
+    </div>
   )
 }

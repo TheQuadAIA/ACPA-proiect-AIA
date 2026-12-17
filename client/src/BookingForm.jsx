@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { X, Clock } from 'lucide-react'
 
 function toLocalInput(d) {
   const p = (n) => String(n).padStart(2, '0')
@@ -28,6 +29,20 @@ export default function BookingForm({ slot, data, bookings, availability, onSave
   const [vehicleId, setVehicleId] = useState(vehicles[0]?.id ?? '')
   const [studentId, setStudentId] = useState(students[0]?.id ?? '')
   const [error, setError] = useState('')
+  const [errorKey, setErrorKey] = useState(0)
+
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  function fail(message) {
+    setError(message)
+    setErrorKey((k) => k + 1)
+  }
 
   const startDate = new Date(start)
   const dayHours = isNaN(startDate)
@@ -39,22 +54,20 @@ export default function BookingForm({ slot, data, bookings, availability, onSave
   function submit(e) {
     e.preventDefault()
     if (!instructorId || !vehicleId || !studentId) {
-      setError('Alege instructor, autoturism și cursant')
+      fail('Alege instructor, autoturism și cursant')
       return
     }
     const s = new Date(start)
     const end = new Date(s.getTime() + duration * 60000)
     if (s < new Date()) {
-      setError('Nu poți rezerva în trecut')
+      fail('Nu poți rezerva în trecut')
       return
     }
 
     const sameDay = s.toDateString() === end.toDateString()
-    const works =
-      sameDay &&
-      dayHours.some((a) => a.from <= hhmm(s) && hhmm(end) <= a.to)
+    const works = sameDay && dayHours.some((a) => a.from <= hhmm(s) && hhmm(end) <= a.to)
     if (!works) {
-      setError('Instructorul nu lucrează în acest interval')
+      fail('Instructorul nu lucrează în acest interval')
       return
     }
 
@@ -70,7 +83,7 @@ export default function BookingForm({ slot, data, bookings, availability, onSave
           : clash.vehicleId === vehicleId
           ? 'Autoturismul'
           : 'Cursantul'
-      setError(`${what} are deja o rezervare în acest interval`)
+      fail(`${what} are deja o rezervare în acest interval`)
       return
     }
     onSave({
@@ -84,85 +97,86 @@ export default function BookingForm({ slot, data, bookings, availability, onSave
   }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-      }}
-      onClick={onClose}
-    >
-      <form
-        onSubmit={submit}
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: '#fff',
-          color: '#111',
-          padding: 24,
-          borderRadius: 8,
-          width: 340,
-          display: 'grid',
-          gap: 10,
-          textAlign: 'left',
-        }}
-      >
-        <h3 style={{ margin: 0 }}>Rezervare nouă</h3>
+    <div className="modal-overlay" onClick={onClose}>
+      <form className="modal" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>Rezervare nouă</h3>
+          <button type="button" className="icon-btn" onClick={onClose} title="Închide (Esc)">
+            <X size={18} />
+          </button>
+        </div>
 
-        <label>
-          Început
-          <input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} required style={{ width: '100%' }} />
-        </label>
+        <div className="modal-grid">
+          <label className="field full">
+            Început
+            <input
+              type="datetime-local"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+              required
+            />
+          </label>
 
-        <label>
-          Durată
-          <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} style={{ width: '100%' }}>
-            <option value={60}>60 min</option>
-            <option value={90}>90 min</option>
-            <option value={120}>120 min</option>
-          </select>
-        </label>
+          <label className="field">
+            Durată
+            <select value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
+              <option value={60}>60 min</option>
+              <option value={90}>90 min</option>
+              <option value={120}>120 min</option>
+            </select>
+          </label>
 
-        <label>
-          Instructor
-          <select value={instructorId} onChange={(e) => setInstructorId(e.target.value)} style={{ width: '100%' }}>
-            {instructors.map((i) => (
-              <option key={i.id} value={i.id}>{i.full_name}</option>
-            ))}
-          </select>
-        </label>
+          <label className="field">
+            Instructor
+            <select value={instructorId} onChange={(e) => setInstructorId(e.target.value)}>
+              {instructors.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.full_name}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>
-          {dayHours.length === 0
-            ? 'Instructorul nu lucrează în această zi.'
-            : `Program în această zi: ${dayHours.map((a) => `${a.from}–${a.to}`).join(', ')}`}
-        </p>
+          <p className={`hint full ${dayHours.length === 0 ? 'warn' : ''}`}>
+            <Clock size={16} />
+            {dayHours.length === 0
+              ? 'Instructorul nu lucrează în această zi.'
+              : `Program în această zi: ${dayHours.map((a) => `${a.from}–${a.to}`).join(', ')}`}
+          </p>
 
-        <label>
-          Autoturism
-          <select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} style={{ width: '100%' }}>
-            {vehicles.map((v) => (
-              <option key={v.id} value={v.id}>{v.plate} · {v.model}</option>
-            ))}
-          </select>
-        </label>
+          <label className="field">
+            Autoturism
+            <select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
+              {vehicles.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.plate} · {v.model}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label>
-          Cursant
-          <select value={studentId} onChange={(e) => setStudentId(e.target.value)} style={{ width: '100%' }}>
-            {students.map((s) => (
-              <option key={s.id} value={s.id}>{s.full_name}</option>
-            ))}
-          </select>
-        </label>
+          <label className="field">
+            Cursant
+            <select value={studentId} onChange={(e) => setStudentId(e.target.value)}>
+              {students.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.full_name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-        {error && <p style={{ color: 'crimson', margin: 0 }}>{error}</p>}
+        {error && (
+          <p key={errorKey} className="form-error">
+            {error}
+          </p>
+        )}
 
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button type="button" onClick={onClose}>Anulează</button>
+        <div className="modal-actions">
+          <button type="button" onClick={onClose}>
+            Anulează
+          </button>
           <button type="submit">Rezervă</button>
         </div>
       </form>

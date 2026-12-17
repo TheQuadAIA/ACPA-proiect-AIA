@@ -1,68 +1,94 @@
 import { useState } from 'react'
+import { Plus, X } from 'lucide-react'
 
 const DAYS = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică']
 
-export default function Availability({ instructors, availability, setAvailability }) {
+export default function Availability({ instructors, availability, setAvailability, notify }) {
   const active = instructors.filter((i) => i.active)
   const [instructorId, setInstructorId] = useState(active[0]?.id ?? '')
   const [weekday, setWeekday] = useState(1)
   const [from, setFrom] = useState('08:00')
   const [to, setTo] = useState('16:00')
   const [error, setError] = useState('')
+  const [errorKey, setErrorKey] = useState(0)
 
   const mine = availability.filter((a) => a.instructorId === instructorId)
+
+  function fail(message) {
+    setError(message)
+    setErrorKey((k) => k + 1)
+  }
 
   function add(e) {
     e.preventDefault()
     setError('')
     if (from >= to) {
-      setError('Ora de început trebuie să fie înainte de ora de sfârșit')
+      fail('Ora de început trebuie să fie înainte de ora de sfârșit')
       return
     }
     const clash = mine.some((a) => a.weekday === weekday && from < a.to && a.from < to)
     if (clash) {
-      setError('Intervalul se suprapune cu unul existent în aceeași zi')
+      fail('Intervalul se suprapune cu unul existent în aceeași zi')
       return
     }
-    setAvailability([
-      ...availability,
-      { id: crypto.randomUUID(), instructorId, weekday, from, to },
-    ])
+    setAvailability([...availability, { id: crypto.randomUUID(), instructorId, weekday, from, to }])
+    if (notify) notify('Interval adăugat')
   }
 
   function remove(id) {
     setAvailability(availability.filter((a) => a.id !== id))
+    if (notify) notify('Interval șters', 'info')
   }
 
   if (active.length === 0) {
-    return <p>Nu există instructori activi. Adaugă unul din pagina Instructori.</p>
+    return (
+      <div className="empty-state">
+        <strong>Niciun instructor activ</strong>
+        <span>Adaugă unul din pagina Instructori.</span>
+      </div>
+    )
   }
 
   return (
     <div>
-      <label>
-        Instructor:{' '}
-        <select value={instructorId} onChange={(e) => setInstructorId(e.target.value)}>
+      <div className="avail-top">
+        <label htmlFor="instructor">Instructor</label>
+        <select
+          id="instructor"
+          value={instructorId}
+          onChange={(e) => setInstructorId(e.target.value)}
+        >
           {active.map((i) => (
-            <option key={i.id} value={i.id}>{i.full_name}</option>
+            <option key={i.id} value={i.id}>
+              {i.full_name}
+            </option>
           ))}
         </select>
-      </label>
+      </div>
 
-      <form onSubmit={add} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '16px 0' }}>
+      <form className="add-form" onSubmit={add}>
         <select value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
           {DAYS.map((d, i) => (
-            <option key={d} value={i + 1}>{d}</option>
+            <option key={d} value={i + 1}>
+              {d}
+            </option>
           ))}
         </select>
         <input type="time" value={from} onChange={(e) => setFrom(e.target.value)} required />
+        <span className="muted">până la</span>
         <input type="time" value={to} onChange={(e) => setTo(e.target.value)} required />
-        <button type="submit">Adaugă interval</button>
+        <button type="submit" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Plus size={16} /> Adaugă interval
+        </button>
       </form>
 
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      {error && (
+        <p key={errorKey} className="form-error" style={{ marginBottom: 16 }}>
+          {error}
+        </p>
+      )}
 
-      <div style={{ display: 'grid', gap: 8, maxWidth: 420 }}>
+      <div className="week-list">
         {DAYS.map((d, i) => {
           const slots = mine
             .filter((a) => a.weekday === i + 1)
@@ -70,21 +96,18 @@ export default function Availability({ instructors, availability, setAvailabilit
           return (
             <div
               key={d}
-              style={{
-                display: 'flex',
-                gap: 12,
-                alignItems: 'center',
-                padding: '8px 0',
-                borderBottom: '1px solid rgba(128,128,128,0.4)',
-              }}
+              className={`day-row ${slots.length === 0 ? 'off' : ''}`}
+              style={{ '--i': i }}
             >
-              <strong style={{ width: 90 }}>{d}</strong>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {slots.length === 0 && <span style={{ opacity: 0.6 }}>Indisponibil</span>}
+              <span className="day-name">{d}</span>
+              <div className="day-slots">
+                {slots.length === 0 && <span className="muted">Indisponibil</span>}
                 {slots.map((s) => (
-                  <span key={s.id}>
-                    {s.from}–{s.to}{' '}
-                    <button onClick={() => remove(s.id)} title="Șterge">✕</button>
+                  <span key={s.id} className="slot-chip">
+                    {s.from} – {s.to}
+                    <button onClick={() => remove(s.id)} title="Șterge intervalul">
+                      <X size={14} />
+                    </button>
                   </span>
                 ))}
               </div>
